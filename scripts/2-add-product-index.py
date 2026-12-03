@@ -298,19 +298,29 @@ def gen_zava_products(
     """
     openai_service_endpoint = os.environ["AZURE_OPENAI_ENDPOINT"]
     openai_deployment = os.environ["AZURE_AI_EMBED_DEPLOYMENT_NAME"]
+    api_key = os.environ.get("AZURE_OPENAI_API_KEY")
 
-    token_provider = get_bearer_token_provider(
-        DefaultAzureCredential(), 
-        "https://cognitiveservices.azure.com/.default"
-    )
-    
     # Initialize Azure OpenAI client
-    client = AzureOpenAI(
-        api_version="2025-02-01-preview",
-        azure_endpoint=openai_service_endpoint,
-        azure_deployment=openai_deployment,
-        azure_ad_token_provider=token_provider
-    )
+    if api_key:
+        # Use API key authentication
+        client = AzureOpenAI(
+            api_version="2025-02-01-preview",
+            azure_endpoint=openai_service_endpoint,
+            azure_deployment=openai_deployment,
+            api_key=api_key
+        )
+    else:
+        # Fallback to DefaultAzureCredential (Azure CLI, managed identity, etc.)
+        token_provider = get_bearer_token_provider(
+            DefaultAzureCredential(), 
+            "https://cognitiveservices.azure.com/.default"
+        )
+        client = AzureOpenAI(
+            api_version="2025-02-01-preview",
+            azure_endpoint=openai_service_endpoint,
+            azure_deployment=openai_deployment,
+            azure_ad_token_provider=token_provider
+        )
 
     # Load Zava product catalog
     print(f"Loading product catalog from: {path}")
